@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Laporan Pelaksanaan Tugas Kedinasan | RuruAlbernEdu</title>
+  
+  <!-- Custom SVG Favicon Bertema Pendidikan -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14L10 25l22 11 18-9v13h4V25L32 14zm-12 19v9c0 4 5.4 7 12 7s12-3 12-7v-9l-12 6-12-6z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            },
+            ion: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['"Times New Roman"', 'Times', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- html2pdf.js & jsPDF untuk ekspor PDF langsung (fallback saat berada di dalam iframe/preview) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    /* Custom Scrollbar untuk Panel Input & Preview */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(14, 165, 233, 0.6);
+    }
+
+    /* Styling Kertas A4 pada Tampilan Layar */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 12pt;
+      line-height: 1.45;
+      padding: 20mm;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      margin: 0 auto 2rem auto;
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    /* Halaman Sampul (Cover) khusus dengan padding simetris */
+    .a4-cover {
+      padding: 15mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Tipografi Naskah Dinas */
+    .official-body p {
+      text-align: justify;
+      text-indent: 1.25cm;
+      margin-bottom: 0.65rem;
+      line-height: 1.5;
+    }
+
+    .official-body p.no-indent {
+      text-indent: 0;
+    }
+
+    /* Highlight area yang dapat diedit langsung */
+    [contenteditable="true"]:hover {
+      outline: 1.5px dashed #0ea5e9;
+      background-color: rgba(14, 165, 233, 0.04);
+      border-radius: 4px;
+    }
+    [contenteditable="true"]:focus {
+      outline: 2px solid #10b981;
+      background-color: rgba(16, 185, 129, 0.05);
+      border-radius: 4px;
+    }
+
+    /* Animasi Spinner Futuristik */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 0.3; }
+      100% { transform: scale(0.85); opacity: 0.8; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* ATURAN CETAK / EXPORT PDF (PRESISI A4) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 18mm 20mm 18mm 20mm;
+        @bottom-right {
+          content: "Halaman " counter(page) " dari " counter(pages);
+          font-family: "Times New Roman", Times, Georgia, serif;
+          font-size: 9.5pt;
+          color: #475569;
+        }
+      }
+
+      @page :first {
+        @bottom-right {
+          content: none;
+        }
+      }
+
+      /* Sembunyikan seluruh antarmuka aplikasi */
+      body, html {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .no-print,
+      #app-header,
+      #input-panel,
+      #preview-toolbar,
+      #web-footer,
+      .word-badge,
+      #toast-container,
+      #loading-overlay {
+        display: none !important;
+      }
+
+      #main-workspace,
+      #preview-panel,
+      #preview-scroll-area {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        position: static !important;
+      }
+
+      /* Reset tampilan kartu A4 menjadi halaman cetak murni */
+      .a4-sheet {
+        width: 100% !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        page-break-after: always;
+        break-after: page;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .a4-sheet:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .a4-cover {
+        min-height: 258mm !important;
+        padding: 6mm !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Cegah pemotongan elemen penting di tengah halaman */
+      .avoid-break {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      h2, h3, h4 {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+      }
+
+      [contenteditable="true"] {
+        outline: none !important;
+        background: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-ion-500 selection:text-white transition-colors duration-200">
+
+  <!-- Toast Notification Container (Pengganti alert()) -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Modal Konfirmasi Reset Data (Pengganti confirm()) -->
+  <div id="reset-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 text-amber-500 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Reset Seluruh Data?</h3>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+        Tindakan ini akan menghapus seluruh isian formulir, foto dokumentasi, dan narasi laporan yang tersimpan di penyimpanan lokal peramban Anda (kecuali API Key).
+      </p>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Batal</button>
+        <button type="button" onclick="confirmResetData()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-lg shadow-rose-600/20 transition">Ya, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay saat Generasi AI -->
+  <div id="loading-overlay" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+    <div class="relative w-24 h-24 mb-6 flex items-center justify-center">
+      <div class="absolute inset-0 rounded-full border-4 border-emerald-500/30 animate-pulse-ring"></div>
+      <div class="w-16 h-16 rounded-full border-4 border-t-emerald-400 border-r-ion-500 border-b-transparent border-l-transparent animate-spin"></div>
+      <svg class="w-7 h-7 text-white absolute" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    </div>
+    <h3 class="text-xl font-bold text-white mb-2 tracking-tight">Menyusun Naskah Laporan Kedinasan...</h3>
+    <p id="loading-status-text" class="text-sm text-emerald-300 max-w-md mb-4">Menghubungkan ke Gemini AI & menyusun struktur 80–200 kata per sub-bagian sesuai standar tata naskah dinas pendidikan.</p>
+    <div class="w-64 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div id="loading-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-ion-500 w-1/3 transition-all duration-500 rounded-full"></div>
+    </div>
+  </div>
+
+  <!-- HEADER APLIKASI -->
+  <header id="app-header" class="no-print sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 py-3">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-ion-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-emerald-600 to-ion-600 dark:from-emerald-400 dark:to-ion-400 bg-clip-text text-transparent">
+              Generator Laporan Pelaksanaan Tugas Kedinasan
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              RuruAlbernEdu
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Standar Tata Naskah Dinas Pendidikan & Arsip e-Kinerja • Siap Cetak A4</p>
+        </div>
+      </div>
+
+      <!-- Action Controls di Header -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="autosave-indicator" class="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Tersimpan Otomatis
+        </span>
+
+        <!-- Toggle Mode Layar (Terang / Gelap) -->
+        <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition" title="Ubah Mode Layar">
+          <svg id="icon-sun" class="w-4 h-4 text-amber-500 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="icon-moon" class="w-4 h-4 text-ion-600 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          <span id="theme-label">Mode Gelap</span>
+        </button>
+
+        <!-- Mobile Tab Switcher (Hanya muncul di layar kecil) -->
+        <div class="flex lg:hidden rounded-xl bg-slate-200 dark:bg-slate-800 p-1">
+          <button type="button" onclick="switchMobileView('form')" id="mob-btn-form" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm">Input</button>
+          <button type="button" onclick="switchMobileView('preview')" id="mob-btn-preview" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400">Preview A4</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE UTAMA (SPLIT SCREEN) -->
+  <main id="main-workspace" class="max-w-[1800px] mx-auto flex flex-col lg:flex-row lg:h-[calc(100vh-65px)]">
+    
+    <!-- PANEL KIRI: KONFIGURASI & FORMULIR INPUT -->
+    <section id="input-panel" class="no-print w-full lg:w-[460px] xl:w-[500px] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 lg:h-full lg:overflow-y-auto p-4 sm:p-5 space-y-5">
+      
+      <!-- 1. Kartu Konfigurasi Google Gemini API -->
+      <div class="rounded-2xl bg-gradient-to-br from-slate-50 to-emerald-50/40 dark:from-slate-800/80 dark:to-slate-900 border border-emerald-500/30 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-bold">AI</span>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Konfigurasi Gemini API</h2>
+          </div>
+          <span id="api-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+            Belum Diatur
+          </span>
+        </div>
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <input type="password" id="gemini-api-key" placeholder="Masukkan Google Gemini API Key..." class="w-full pl-3 pr-9 py-2 text-xs rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-ion-500 focus:ring-2 focus:ring-ion-500/20 outline-none transition" />
+            <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Tampilkan/Sembunyikan Key">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </button>
+          </div>
+          <button type="button" onclick="saveApiKey()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition shrink-0">
+            Simpan
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
+          Model: <code class="text-ion-600 dark:text-ion-400 font-semibold">gemini-3.5-flash-lite</code> • Disimpan aman di <code class="text-slate-600 dark:text-slate-300">localStorage</code> peramban Anda.
+        </p>
+      </div>
+
+      <!-- Tombol Utilitas Cepat: Isi Contoh Data & Reset -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="fillExampleData(true)" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-ion-500/10 hover:bg-ion-500/20 text-ion-700 dark:text-ion-400 border border-ion-500/25 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Isi Contoh Data SMKN 1 Tangsel
+        </button>
+        <button type="button" onclick="openResetModal()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition" title="Reset Seluruh Form">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          Reset
+        </button>
+      </div>
+
+      <!-- Jalur Cepat Opsional: Upload Foto / Gambar Surat Tugas (AI OCR & Auto-Fill) -->
+      <div class="rounded-2xl bg-gradient-to-br from-ion-500/10 via-emerald-500/5 to-slate-50 dark:from-ion-950/40 dark:via-slate-900 dark:to-slate-900 border border-ion-500/30 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-ion-500/15 text-ion-600 dark:text-ion-400 flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </span>
+            <h2 class="text-xs font-bold text-slate-900 dark:text-white">Isi Otomatis dari Foto Surat Tugas</h2>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-ion-500/15 text-ion-700 dark:text-ion-300">Opsional • Jalur Cepat</span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2.5 leading-relaxed">
+          Unggah foto/gambar Surat Tugas untuk membaca nomor surat, pelaksana, lokasi, dan kegiatan secara otomatis tanpa mengetik manual.
+        </p>
+
+        <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 border border-dashed border-ion-500/50 hover:border-ion-500 rounded-xl bg-white/80 dark:bg-slate-950/80 hover:bg-ion-500/10 cursor-pointer transition text-xs font-semibold text-ion-700 dark:text-ion-300">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span id="surat-tugas-upload-label">Pilih Foto / Gambar Surat Tugas</span>
+          <input type="file" id="surat-tugas-file-input" accept="image/*" onchange="handleSuratTugasUpload(event)" class="hidden" />
+        </label>
+
+        <!-- Preview Thumbnail & Aksi Ulang Surat Tugas -->
+        <div id="surat-tugas-preview-box" class="hidden mt-2.5 p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
+          <img id="surat-tugas-thumb" alt="Preview Surat Tugas" class="w-12 h-14 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 truncate">Surat Tugas Terunggah</p>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400">Data formulir telah disinkronkan.</p>
+            <div class="flex items-center gap-2 mt-1">
+              <button type="button" onclick="reExtractSuratTugas()" class="text-[10px] font-semibold text-ion-600 dark:text-ion-400 hover:underline">Baca Ulang AI</button>
+              <span class="text-slate-300 dark:text-slate-700">•</span>
+              <button type="button" onclick="removeSuratTugas()" class="text-[10px] font-semibold text-rose-500 hover:underline">Hapus</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULIR DATA POKOK -->
+      <form id="report-form" class="space-y-4" onsubmit="event.preventDefault();">
+        
+        <!-- Bagian 1: Identitas Instansi & Kop Surat -->
+        <details open class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/70 select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-emerald-600 text-white flex items-center justify-center text-[11px]">1</span>
+              Identitas Instansi & Kop Surat
+            </span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Pemerintah Provinsi / Dinas</label>
+              <input type="text" data-field="instansiInduk" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Nama Satuan Pendidikan / Sekolah</label>
+              <input type="text" data-field="namaSekolah" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Alamat Lengkap Sekolah</label>
+              <input type="text" data-field="alamatSekolah" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Telepon</label>
+                <input type="text" data-field="telpSekolah" class="form-input w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Email</label>
+                <input type="text" data-field="emailSekolah" class="form-input w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Website</label>
+                <input type="text" data-field="webSekolah" class="form-input w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none" />
+              </div>
+            </div>
+
+            <!-- Upload Logo Kiri & Logo Kanan -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center">
+                <span class="block font-semibold text-[11px] mb-1.5 text-slate-600 dark:text-slate-300">Logo Kiri (Provinsi)</span>
+                <div class="w-12 h-12 mx-auto mb-2 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-700">
+                  <img id="thumb-logo-kiri" alt="Logo Kiri" class="w-full h-full object-contain" />
+                </div>
+                <label class="inline-block cursor-pointer px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px] transition">
+                  Unggah Logo
+                  <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'left')" class="hidden" />
+                </label>
+              </div>
+              <div class="p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-center">
+                <span class="block font-semibold text-[11px] mb-1.5 text-slate-600 dark:text-slate-300">Logo Kanan (Sekolah)</span>
+                <div class="w-12 h-12 mx-auto mb-2 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-700">
+                  <img id="thumb-logo-kanan" alt="Logo Kanan" class="w-full h-full object-contain" />
+                </div>
+                <label class="inline-block cursor-pointer px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-ion-500/15 text-ion-600 dark:text-ion-400 font-semibold text-[11px] transition">
+                  Unggah Logo
+                  <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'right')" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Bagian 2: Data Surat Tugas & Kegiatan -->
+        <details open class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/70 select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-ion-600 text-white flex items-center justify-center text-[11px]">2</span>
+              Data Surat Tugas & Kegiatan
+            </span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Dasar Pelaksanaan (Nomor & Tanggal Surat Tugas)</label>
+              <input type="text" data-field="dasarSurat" placeholder="Contoh: Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-ion-500 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Judul / Jenis Kegiatan</label>
+              <input type="text" data-field="judulKegiatan" placeholder="Contoh: Pendampingan Penjemputan Siswa dan Siswi Praktik Kerja Lapangan (PKL)" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-ion-500 outline-none font-semibold" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Hari, Tanggal Pelaksanaan</label>
+                <input type="text" data-field="waktuPelaksanaan" placeholder="Rabu, 02 Desember 2026" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-ion-500 outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Tempat & Tanggal Laporan</label>
+                <input type="text" data-field="tempatTanggalLaporan" placeholder="Tangerang Selatan, 03 Desember 2026" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-ion-500 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Nama Instansi / Lokasi Tujuan</label>
+              <input type="text" data-field="namaLokasi" placeholder="PT Duta Metal Teknindo" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-ion-500 outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Alamat Lengkap Lokasi Kegiatan</label>
+              <textarea rows="2" data-field="alamatLokasi" class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-ion-500 outline-none"></textarea>
+            </div>
+          </div>
+        </details>
+
+        <!-- Bagian 3: Data Pelaksana Tugas & Kepala Sekolah -->
+        <details open class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/70 select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-emerald-600 text-white flex items-center justify-center text-[11px]">3</span>
+              Pelaksana Tugas & Pejabat Pengesah
+            </span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="p-4 space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="font-bold text-emerald-600 dark:text-emerald-400">A. Pelaksana Tugas (Penyusun Laporan)</div>
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Nama Lengkap & Gelar</label>
+                <input type="text" data-field="namaPelaksana" class="form-input w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">NIP / NIPPPK</label>
+                  <input type="text" data-field="nipPelaksana" class="form-input w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Pangkat / Golongan</label>
+                  <input type="text" data-field="pangkatPelaksana" class="form-input w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Jabatan / Unit Tugas</label>
+                <input type="text" data-field="jabatanPelaksana" class="form-input w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="font-bold text-ion-600 dark:text-ion-400">B. Kepala Sekolah (Mengetahui)</div>
+              <div>
+                <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Nama Lengkap Kepala Sekolah</label>
+                <input type="text" data-field="namaKepsek" class="form-input w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">NIP Kepala Sekolah</label>
+                  <input type="text" data-field="nipKepsek" class="form-input w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Pangkat / Golongan</label>
+                  <input type="text" data-field="pangkatKepsek" class="form-input w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Bagian 4: Poin Koordinasi & Unggah Lampiran -->
+        <details open class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 overflow-hidden">
+          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/70 select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-ion-600 text-white flex items-center justify-center text-[11px]">4</span>
+              Catatan Lapangan & Lampiran Foto
+            </span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </summary>
+          <div class="p-4 space-y-4 text-xs">
+            <!-- Poin Koordinasi -->
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">
+                Poin-Poin Hasil Koordinasi / Notulen Singkat
+                <span class="block font-normal text-[11px] text-slate-400">Tuliskan poin utama di lapangan (jumlah siswa, nama pembimbing industri, evaluasi, dll.) agar diolah AI menjadi narasi resmi.</span>
+              </label>
+              <textarea rows="4" data-field="poinKoordinasi" placeholder="- Menjemput 4 siswa jurusan Teknik Pemesinan yang telah selesai PKL periode 6 bulan&#10;- Diterima oleh Bapak Hendra Wijaya (HRD & Pembimbing Industri PT Duta Metal Teknindo)..." class="form-input w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none leading-relaxed"></textarea>
+            </div>
+
+            <!-- Multiple Upload Foto Dokumentasi -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="font-semibold text-slate-600 dark:text-slate-300">Foto Dokumentasi Kegiatan (Multiple)</label>
+                <span id="photo-count-label" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">0 Foto</span>
+              </div>
+              <label class="flex flex-col items-center justify-center w-full py-4 px-3 border-2 border-dashed border-emerald-500/40 hover:border-emerald-500 rounded-xl bg-emerald-500/5 hover:bg-emerald-500/10 cursor-pointer transition">
+                <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span class="font-semibold text-emerald-700 dark:text-emerald-300">Klik untuk Pilih Beberapa Foto Dokumentasi</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">Otomatis dikompresi agar ringan di localStorage & tajam saat cetak A4</span>
+                <input type="file" accept="image/*" multiple onchange="handleDocsUpload(event)" class="hidden" />
+              </label>
+
+              <!-- Daftar Thumbnail & Input Caption Foto -->
+              <div id="photo-list-container" class="mt-3 space-y-2.5"></div>
+            </div>
+
+            <!-- Upload Struk Operasional (Opsional) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="font-semibold text-slate-600 dark:text-slate-300">Bukti Pengeluaran / Struk BBM (Opsional)</label>
+                <button type="button" id="remove-receipt-btn" onclick="removeReceipt()" class="hidden text-[11px] text-rose-500 hover:underline font-semibold">Hapus Struk</button>
+              </div>
+              <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 border border-dashed border-ion-500/40 hover:border-ion-500 rounded-xl bg-ion-500/5 hover:bg-ion-500/10 cursor-pointer transition">
+                <svg class="w-4 h-4 text-ion-600 dark:text-ion-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+                <span class="font-semibold text-ion-700 dark:text-ion-300">Unggah Foto Struk / Kuitansi Operasional</span>
+                <input type="file" accept="image/*" onchange="handleReceiptUpload(event)" class="hidden" />
+              </label>
+              <div id="receipt-thumb-box" class="hidden mt-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+                <img id="receipt-thumb-img" alt="Struk" class="w-14 h-14 object-cover rounded-lg border border-slate-200" />
+                <div class="flex-1">
+                  <input type="text" id="receipt-caption-input" oninput="updateReceiptCaption(this.value)" placeholder="Keterangan bukti pengeluaran (misal: Struk BBM Pertalite SPBU Serpong)" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- TOMBOL UTAMA GENERATE LAPORAN AI -->
+        <div class="pt-2 pb-4 sticky bottom-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-t border-slate-200 dark:border-slate-800 -mx-4 px-4 sm:-mx-5 sm:px-5">
+          <button type="button" onclick="generateFullReportWithAI()" class="w-full py-3.5 px-5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 via-teal-600 to-ion-600 hover:from-emerald-500 hover:to-ion-500 shadow-xl shadow-emerald-600/25 flex items-center justify-center gap-2.5 transition transform active:scale-[0.99]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Generate Laporan Lengkap (AI)</span>
+          </button>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- PANEL KANAN: LIVE DOCUMENT PREVIEW (FORMAT KERTAS A4) -->
+    <section id="preview-panel" class="hidden lg:flex flex-1 flex-col bg-slate-200/80 dark:bg-slate-950 h-full overflow-hidden">
+      
+      <!-- Toolbar Panel Preview -->
+      <div id="preview-toolbar" class="no-print bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+            <svg class="w-4 h-4 text-ion-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Live Preview Naskah A4
+          </span>
+          <span class="hidden sm:inline-block text-[11px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">
+            Klik teks pada kertas untuk mengedit langsung
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Zoom Control untuk Layar Kecil/Sedang -->
+          <div class="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-xl text-xs">
+            <button type="button" onclick="adjustPreviewZoom(-0.1)" class="px-2 py-0.5 hover:bg-white dark:hover:bg-slate-700 rounded font-bold">-</button>
+            <span id="zoom-level-text" class="px-1.5 font-semibold text-[11px]">100%</span>
+            <button type="button" onclick="adjustPreviewZoom(0.1)" class="px-2 py-0.5 hover:bg-white dark:hover:bg-slate-700 rounded font-bold">+</button>
+          </div>
+
+          <button type="button" id="btn-download-pdf" onclick="handleDownloadOrPrintPDF()" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-ion-600 to-emerald-600 hover:from-ion-500 hover:to-emerald-500 shadow-md shadow-ion-600/20 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span id="btn-download-pdf-label">Download / Cetak PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Scrollable Kertas A4 -->
+      <div id="preview-scroll-area" class="flex-1 overflow-y-auto overflow-x-auto p-4 sm:p-8">
+        <div id="a4-pages-wrapper" class="origin-top transition-transform duration-200">
+
+          <!-- ========================================================= -->
+          <!-- HALAMAN 1: HALAMAN SAMPUL (COVER RESMI)                   -->
+          <!-- ========================================================= -->
+          <article class="a4-sheet a4-cover">
+            <!-- Bingkai Ganda Formal Beraksen Blue Ion & Emerald -->
+            <div class="w-full h-full flex-1 border-[3px] border-[#0284c7] p-1.5 flex flex-col">
+              <div class="w-full h-full flex-1 border-[1.5px] border-[#059669] px-8 py-10 flex flex-col justify-between text-center relative">
+                
+                <!-- Dekorasi Sudut Geometri Futuristik Halus -->
+                <div class="w-full h-2 bg-gradient-to-r from-[#059669] via-[#0ea5e9] to-[#059669] rounded-full mb-4"></div>
+
+                <!-- Bagian Atas Cover: Kop & Logo Simetris -->
+                <div>
+                  <p class="text-[12pt] font-bold tracking-wider uppercase text-slate-800 leading-snug" data-bind="instansiInduk">
+                    PEMERINTAH PROVINSI BANTEN<br>DINAS PENDIDIKAN DAN KEBUDAYAAN
+                  </p>
+
+                  <!-- Logo Provinsi & Sekolah Simetris -->
+                  <div class="flex items-center justify-center gap-10 my-7">
+                    <img id="cover-logo-kiri" alt="Logo Instansi" class="h-24 w-24 object-contain" />
+                    <div class="h-16 w-[1.5px] bg-slate-300"></div>
+                    <img id="cover-logo-kanan" alt="Logo Sekolah" class="h-24 w-24 object-contain" />
+                  </div>
+                </div>
+
+                <!-- Bagian Tengah Cover: Judul Utama Laporan -->
+                <div class="my-4">
+                  <div class="inline-block px-5 py-1.5 rounded-full bg-emerald-50 border border-emerald-600/30 text-[#047857] text-[10.5pt] font-bold tracking-widest uppercase mb-4">
+                    DOKUMEN PERTANGGUNGJAWABAN TUGAS KEDINASAN
+                  </div>
+                  <h1 class="text-[22pt] font-bold uppercase tracking-wide text-slate-900 leading-tight mb-4">
+                    LAPORAN PELAKSANAAN<br>TUGAS KEDINASAN
+                  </h1>
+                  <div class="w-32 h-1 bg-gradient-to-r from-[#059669] to-[#0284c7] mx-auto mb-5 rounded-full"></div>
+                  
+                  <p class="text-[13.5pt] font-bold text-slate-800 leading-relaxed max-w-[155mm] mx-auto mb-3" data-bind="judulKegiatan">
+                    Pendampingan Penjemputan Siswa dan Siswi Praktik Kerja Lapangan (PKL)
+                  </p>
+                  <p class="text-[11.5pt] text-slate-700 font-normal">
+                    Lokasi: <span class="font-bold" data-bind="namaLokasi">PT Duta Metal Teknindo</span>
+                  </p>
+                  <p class="text-[10.5pt] text-slate-600 mt-1" data-bind="dasarSurat">
+                    Dasar: Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026
+                  </p>
+                </div>
+
+                <!-- Bagian Identitas Penyusun -->
+                <div class="my-4">
+                  <div class="max-w-[130mm] mx-auto border border-slate-300 rounded-lg px-6 py-4 bg-slate-50/70">
+                    <p class="text-[10.5pt] uppercase tracking-wider text-slate-500 mb-1">Disusun Oleh:</p>
+                    <p class="inline-block text-[13pt] font-bold text-slate-900 border-b-[1.5px] border-slate-800 pb-0.5 mb-1.5" data-bind="namaPelaksana">
+                      H. Ru'yat, S.Pd.
+                    </p>
+                    <p class="text-[11pt] text-slate-700 mt-0.5">
+                      NIP/NIPPPK. <span data-bind="nipPelaksana">198404062022211025</span>
+                    </p>
+                    <p class="text-[10.5pt] text-slate-600 mt-0.5" data-bind="jabatanPelaksana">
+                      Guru / Pembimbing Praktik Kerja Lapangan
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Bagian Bawah Cover: Instansi & Tahun -->
+                <div>
+                  <p class="text-[12pt] font-bold uppercase text-slate-900 tracking-wide" data-bind="namaSekolah">
+                    SMK NEGERI 1 KOTA TANGERANG SELATAN
+                  </p>
+                  <p class="text-[12pt] font-bold text-black mt-1 tracking-widest" id="cover-year">
+                    TAHUN 2026
+                  </p>
+                  <p class="text-[10pt] text-slate-600 mt-1" data-bind="alamatSekolah">
+                    Jl. Raya Serpong, Kel. Cilenggang, Kec. Serpong, Kota Tangerang Selatan, Banten 15310
+                  </p>
+                  <div class="w-full h-2 bg-gradient-to-r from-[#0284c7] via-[#059669] to-[#0284c7] rounded-full mt-4"></div>
+                </div>
+
+              </div>
+            </div>
+          </article>
+
+          <!-- ========================================================= -->
+          <!-- HALAMAN 2 DST.: ISI LAPORAN RESMI & PENGESAHAN            -->
+          <!-- ========================================================= -->
+          <article id="sheet-isi-laporan" class="a4-sheet">
+            
+            <!-- KOP SURAT RESMI SEKOLAH -->
+            <header class="border-b-[3px] border-double border-black pb-3 mb-5 flex items-center justify-between gap-3">
+              <img id="kop-logo-kiri" alt="Logo Kiri" class="w-16 h-16 object-contain shrink-0" />
+              <div class="text-center flex-1 leading-tight">
+                <p class="text-[11pt] font-bold uppercase tracking-wide" data-bind="instansiInduk">
+                  PEMERINTAH PROVINSI BANTEN<br>DINAS PENDIDIKAN DAN KEBUDAYAAN
+                </p>
+                <h2 class="text-[14pt] font-bold uppercase tracking-wider mt-0.5" data-bind="namaSekolah">
+                  SMK NEGERI 1 KOTA TANGERANG SELATAN
+                </h2>
+                <p class="text-[9.5pt] mt-1" data-bind="alamatSekolah">
+                  Jl. Raya Serpong, Kel. Cilenggang, Kec. Serpong, Kota Tangerang Selatan, Banten 15310
+                </p>
+                <p class="text-[9pt]">
+                  Telp. <span data-bind="telpSekolah">(021) 5380000</span> • Email: <span data-bind="emailSekolah">info@smkn1tangsel.sch.id</span> • Laman: <span data-bind="webSekolah">www.smkn1tangsel.sch.id</span>
+                </p>
+              </div>
+              <img id="kop-logo-kanan" alt="Logo Kanan" class="w-16 h-16 object-contain shrink-0" />
+            </header>
+
+            <!-- JUDUL NASKAH LAPORAN -->
+            <div class="text-center mb-5">
+              <h3 class="text-[13pt] font-bold uppercase underline underline-offset-4">
+                LAPORAN PELAKSANAAN TUGAS KEDINASAN
+              </h3>
+              <p class="text-[11pt] font-bold mt-1" data-bind="judulKegiatan">
+                Pendampingan Penjemputan Siswa dan Siswi Praktik Kerja Lapangan (PKL)
+              </p>
+            </div>
+
+            <!-- TABEL IDENTITAS DASAR PELAKSANAAN -->
+            <table class="w-full text-[11.5pt] mb-6 border-collapse avoid-break">
+              <tbody>
+                <tr>
+                  <td class="w-[46mm] py-1 align-top font-bold">1. Dasar Pelaksanaan</td>
+                  <td class="w-[4mm] py-1 align-top">:</td>
+                  <td class="py-1 align-top" data-bind="dasarSurat">Surat Tugas Kepala SMK Negeri 1 Kota Tangerang Selatan Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026</td>
+                </tr>
+                <tr>
+                  <td class="py-1 align-top font-bold">2. Pelaksana Tugas</td>
+                  <td class="py-1 align-top">:</td>
+                  <td class="py-1 align-top">
+                    <span class="font-bold" data-bind="namaPelaksana">H. Ru'yat, S.Pd.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-1 align-top font-bold">3. Hari / Tanggal</td>
+                  <td class="py-1 align-top">:</td>
+                  <td class="py-1 align-top" data-bind="waktuPelaksanaan">Rabu, 02 Desember 2026</td>
+                </tr>
+                <tr>
+                  <td class="py-1 align-top font-bold">4. Lokasi Kegiatan</td>
+                  <td class="py-1 align-top">:</td>
+                  <td class="py-1 align-top">
+                    <span class="font-bold" data-bind="namaLokasi">PT Duta Metal Teknindo</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- ISI NARASI UTAMA (4 SUB-BAGIAN @ 80-200 KATA) -->
+            <div class="official-body space-y-5">
+              
+              <!-- SUB-BAGIAN A: LATAR BELAKANG -->
+              <section>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h4 class="text-[12pt] font-bold uppercase">A. Latar Belakang</h4>
+                  <span id="wc-latarBelakang" class="word-badge no-print text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 kata</span>
+                </div>
+                <div id="sec-latarBelakang" contenteditable="true" oninput="onNarrativeEdit('latarBelakang')" class="outline-none">
+                  <p>Pendidikan menengah kejuruan merupakan bagian integral dari sistem pendidikan nasional yang menyiapkan sumber daya manusia kompeten, berkarakter, serta siap kerja melalui program Praktik Kerja Lapangan (PKL). Program ini menjadi jembatan utama untuk menyelaraskan kompetensi keahlian peserta didik SMK Negeri 1 Kota Tangerang Selatan dengan standar operasional prosedur serta budaya kerja nyata di PT Duta Metal Teknindo sebagai mitra industri strategis.</p>
+                  <p>Berakhirnya masa praktik sesuai kalender akademik menuntut adanya mekanisme penjemputan peserta didik secara resmi oleh pihak sekolah guna memverifikasi capaian pembelajaran, menyerap umpan balik pembimbing industri, serta menyelesaikan administrasi penilaian. Berdasarkan Surat Tugas Kepala SMK Negeri 1 Kota Tangerang Selatan Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026, laporan pelaksanaan tugas kedinasan ini disusun sebagai bentuk pertanggungjawaban resmi dan arsip kinerja aparatur pendidikan.</p>
+                </div>
+              </section>
+
+              <!-- SUB-BAGIAN B: TUJUAN -->
+              <section>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h4 class="text-[12pt] font-bold uppercase">B. Tujuan</h4>
+                  <span id="wc-tujuan" class="word-badge no-print text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 kata</span>
+                </div>
+                <div id="sec-tujuan" contenteditable="true" oninput="onNarrativeEdit('tujuan')" class="outline-none">
+                  <p>Secara umum, pelaksanaan tugas kedinasan ini bertujuan memastikan seluruh proses pemulangan peserta didik Praktik Kerja Lapangan (PKL) dari PT Duta Metal Teknindo kembali ke SMK Negeri 1 Kota Tangerang Selatan berjalan tertib, aman, serta sesuai dengan ketentuan tata kelola akademik satuan pendidikan.</p>
+                  <p>Secara khusus, kegiatan ini bertujuan untuk: (1) menjamin keselamatan dan ketertiban teknis kepulangan peserta didik dari lokasi industri; (2) memperkuat kemitraan kelembagaan (<em>link and match</em>) antara sekolah dengan PT Duta Metal Teknindo; (3) mengevaluasi capaian kompetensi lapangan serta menghimpun dokumen nilai akhir, daftar hadir, dan jurnal harian siswa; serta (4) mewujudkan tertib administrasi pelaporan kedinasan bagi pimpinan sekolah dan pemenuhan bukti dukung e-Kinerja pendidik.</p>
+                </div>
+              </section>
+
+              <!-- SUB-BAGIAN C: RENCANA TINDAK LANJUT -->
+              <section>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h4 class="text-[12pt] font-bold uppercase">C. Rencana Tindak Lanjut</h4>
+                  <span id="wc-rencanaTindakLanjut" class="word-badge no-print text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 kata</span>
+                </div>
+                <div id="sec-rencanaTindakLanjut" contenteditable="true" oninput="onNarrativeEdit('rencanaTindakLanjut')" class="outline-none">
+                  <p>Pasca terlaksananya kegiatan penjemputan peserta didik di PT Duta Metal Teknindo, dirumuskan empat langkah rencana tindak lanjut yang sistematis dan terukur. Pertama, melakukan verifikasi dan rekapitulasi nilai akhir PKL, jurnal harian, serta daftar hadir siswa bersama Pokja PKL sebagai dasar pengolahan nilai rapor dan penerbitan sertifikat kompetensi industri.</p>
+                  <p>Kedua, membimbing peserta didik dalam menyusun laporan akhir serta mengikuti sidang presentasi hasil PKL di program keahlian masing-masing. Ketiga, menyampaikan masukan teknis dari pembimbing industri kepada Ketua Program Keahlian guna penyelarasan materi praktik di bengkel sekolah. Keempat, berkoordinasi dengan Wakil Kepala Sekolah Bidang Hubungan Industri untuk pembaruan Nota Kesepahaman (MoU) dan pengajuan kuota penempatan siswa PKL periode berikutnya.</p>
+                </div>
+              </section>
+
+              <!-- SUB-BAGIAN D: PENUTUP -->
+              <section>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h4 class="text-[12pt] font-bold uppercase">D. Penutup</h4>
+                  <span id="wc-penutup" class="word-badge no-print text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 kata</span>
+                </div>
+                <div id="sec-penutup" contenteditable="true" oninput="onNarrativeEdit('penutup')" class="outline-none">
+                  <p>Seluruh rangkaian kegiatan pendampingan penjemputan siswa dan siswi Praktik Kerja Lapangan (PKL) SMK Negeri 1 Kota Tangerang Selatan di PT Duta Metal Teknindo telah terlaksana dengan baik, lancar, dan tertib sesuai Surat Tugas Kepala Sekolah. Proses serah terima kepulangan peserta didik berjalan secara profesional tanpa kendala teknis maupun administratif.</p>
+                  <p>Apresiasi dan terima kasih disampaikan kepada manajemen serta pembimbing lapangan PT Duta Metal Teknindo atas bimbingan yang diberikan kepada peserta didik selama masa praktik, serta kepada Kepala SMK Negeri 1 Kota Tangerang Selatan atas arahan dan kepercayaan yang diberikan. Demikian laporan pelaksanaan tugas kedinasan ini disusun sebagai bentuk pertanggungjawaban resmi dan kelengkapan arsip administrasi kedinasan.</p>
+                </div>
+              </section>
+
+            </div>
+
+            <!-- BLOK TANDA TANGAN PENGESAHAN (SEJAJAR KIRI-KANAN) -->
+            <div class="avoid-break mt-10 pt-2">
+              <div class="grid grid-cols-2 gap-8 text-[11.5pt] leading-snug">
+                <!-- Kolom Kiri: Mengetahui Kepala Sekolah -->
+                <div>
+                  <p class="mb-0.5">Mengetahui,</p>
+                  <p class="font-bold">Kepala Sekolah</p>
+                  <div class="h-20"></div>
+                  <p class="inline-block font-bold border-b-[1.5px] border-slate-900 pb-0.5 mb-1.5" data-bind="namaKepsek">A. Marta Nurdin S, S.T., M.Pd.</p>
+                  <p class="text-[10.5pt]" data-bind="pangkatKepsek">Pembina Utama Muda, IV/c</p>
+                  <p class="text-[10.5pt] mt-0.5">NIP. <span data-bind="nipKepsek">19730307 200604 1 003</span></p>
+                </div>
+
+                <!-- Kolom Kanan: Pelaksana Tugas -->
+                <div class="pl-4 sm:pl-8">
+                  <p class="mb-0.5" data-bind="tempatTanggalLaporan">Tangerang Selatan, 03 Desember 2026</p>
+                  <p class="font-bold">Pelaksana Tugas,</p>
+                  <div class="h-20"></div>
+                  <p class="inline-block font-bold border-b-[1.5px] border-slate-900 pb-0.5 mb-1.5" data-bind="namaPelaksana">H. Ru'yat, S.Pd.</p>
+                  <p class="text-[10.5pt]" data-bind="pangkatPelaksana">Ahli Pertama - IX</p>
+                  <p class="text-[10.5pt] mt-0.5">NIP/NIPPPK. <span data-bind="nipPelaksana">198404062022211025</span></p>
+                </div>
+              </div>
+            </div>
+
+          </article>
+
+          <!-- ========================================================= -->
+          <!-- HALAMAN 3: LAMPIRAN 1 (NOTULEN KEGIATAN)                  -->
+          <!-- ========================================================= -->
+          <article id="sheet-lampiran-notulen" class="a4-sheet">
+            <div class="border-b-2 border-black pb-2 mb-5 flex items-center justify-between">
+              <div>
+                <span class="text-[10pt] font-bold uppercase tracking-wider text-[#0284c7]">LAMPIRAN I • LAPORAN PELAKSANAAN TUGAS KEDINASAN</span>
+                <h3 class="text-[13pt] font-bold uppercase text-slate-900 mt-0.5">NOTULEN / RESUME HASIL KEGIATAN LAPANGAN</h3>
+              </div>
+              <span class="text-[10pt] text-slate-600 font-semibold" data-bind="waktuPelaksanaan">Rabu, 02 Desember 2026</span>
+            </div>
+
+            <!-- Tabel Metadata Notulen -->
+            <table class="w-full text-[11pt] border border-slate-400 mb-5">
+              <tbody>
+                <tr class="border-b border-slate-300">
+                  <td class="w-[45mm] p-2 bg-slate-100 font-bold border-r border-slate-300">Nama Kegiatan</td>
+                  <td class="p-2" data-bind="judulKegiatan">Pendampingan Penjemputan Siswa dan Siswi Praktik Kerja Lapangan (PKL)</td>
+                </tr>
+                <tr class="border-b border-slate-300">
+                  <td class="p-2 bg-slate-100 font-bold border-r border-slate-300">Lokasi / Mitra</td>
+                  <td class="p-2"><span class="font-bold" data-bind="namaLokasi">PT Duta Metal Teknindo</span> (<span data-bind="alamatLokasi">Rawa Mekar Jaya, Kec. Serpong, Kota Tangerang Selatan</span>)</td>
+                </tr>
+                <tr class="border-b border-slate-300">
+                  <td class="p-2 bg-slate-100 font-bold border-r border-slate-300">Dasar Surat Tugas</td>
+                  <td class="p-2" data-bind="dasarSurat">Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026</td>
+                </tr>
+                <tr>
+                  <td class="p-2 bg-slate-100 font-bold border-r border-slate-300">Notulis / Pelaksana</td>
+                  <td class="p-2"><span data-bind="namaPelaksana">H. Ru'yat, S.Pd.</span> (NIP/NIPPPK. <span data-bind="nipPelaksana">198404062022211025</span>)</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Isi Notulen Resmi (Dapat diedit langsung) -->
+            <div id="sec-notulenResmi" contenteditable="true" oninput="onNarrativeEdit('notulenResmi')" class="official-body text-[11.5pt] space-y-3">
+              <p class="no-indent font-bold">Pokok-Pokok Hasil Koordinasi dan Pelaksanaan di Lapangan:</p>
+              <ol class="list-decimal pl-6 space-y-2 text-justify">
+                <li><strong>Penerimaan dan Koordinasi Awal:</strong> Pelaksana tugas tiba di lokasi PT Duta Metal Teknindo sesuai jadwal yang ditetapkan dan disambut langsung oleh perwakilan manajemen serta pembimbing lapangan industri untuk melakukan koordinasi administratif penarikan peserta didik PKL.</li>
+                <li><strong>Evaluasi Capaian Kompetensi & Sikap Kerja:</strong> Berdasarkan laporan pembimbing industri, peserta didik SMK Negeri 1 Kota Tangerang Selatan menunjukkan etos kerja yang baik, kedisiplinan waktu yang tinggi, serta kemampuan adaptasi teknis yang memadai dalam mengoperasikan peralatan kerja sesuai standar keselamatan (K3).</li>
+                <li><strong>Penyelesaian Administrasi Penilaian:</strong> Pembimbing industri telah menyerahkan lembar penilaian akhir PKL, rekapitulasi presensi kehadiran, serta mengesahkan buku jurnal kegiatan harian peserta didik sebagai syarat kelulusan program PKL.</li>
+                <li><strong>Serah Terima Kepulangan Peserta Didik:</strong> Seluruh peserta didik dinyatakan telah menyelesaikan masa praktik dengan tuntas, mengembalikan perlengkapan kerja perusahaan dalam kondisi baik, dan secara resmi diserahterimakan kembali kepada pihak sekolah untuk kembali mengikuti pembelajaran di SMK Negeri 1 Kota Tangerang Selatan.</li>
+              </ol>
+            </div>
+
+            <!-- Tanda Tangan Ringkas Notulis -->
+            <div class="avoid-break mt-10 flex justify-end text-[11pt]">
+              <div class="w-64">
+                <p data-bind="tempatTanggalLaporan">Tangerang Selatan, 03 Desember 2026</p>
+                <p class="font-bold">Pelaksana Tugas / Notulis,</p>
+                <div class="h-16"></div>
+                <p class="inline-block font-bold border-b-[1.5px] border-slate-900 pb-0.5 mb-1.5" data-bind="namaPelaksana">H. Ru'yat, S.Pd.</p>
+                <p class="text-[10pt]">NIP/NIPPPK. <span data-bind="nipPelaksana">198404062022211025</span></p>
+              </div>
+            </div>
+          </article>
+
+          <!-- ========================================================= -->
+          <!-- HALAMAN 4: LAMPIRAN 2 (DOKUMENTASI FOTO KEGIATAN)         -->
+          <!-- ========================================================= -->
+          <article id="sheet-lampiran-foto" class="a4-sheet">
+            <div class="border-b-2 border-black pb-2 mb-5 flex items-center justify-between">
+              <div>
+                <span class="text-[10pt] font-bold uppercase tracking-wider text-[#059669]">LAMPIRAN II • LAPORAN PELAKSANAAN TUGAS KEDINASAN</span>
+                <h3 class="text-[13pt] font-bold uppercase text-slate-900 mt-0.5">DOKUMENTASI FOTO DI LOKASI KEGIATAN</h3>
+              </div>
+              <span class="text-[10pt] text-slate-600 font-semibold" data-bind="namaLokasi">PT Duta Metal Teknindo</span>
+            </div>
+
+            <!-- Tabel 2 Kolom Foto Dokumentasi (Stabil saat render PDF & layar) -->
+            <div id="preview-photos-grid" class="grid grid-cols-2 gap-4 w-full">
+              <!-- Diisi dinamis oleh JavaScript -->
+            </div>
+          </article>
+
+          <!-- ========================================================= -->
+          <!-- HALAMAN 5: LAMPIRAN 3 (BUKTI OPERASIONAL - OPSIONAL)      -->
+          <!-- ========================================================= -->
+          <article id="sheet-lampiran-struk" class="a4-sheet hidden">
+            <div class="border-b-2 border-black pb-2 mb-5 flex items-center justify-between">
+              <div>
+                <span class="text-[10pt] font-bold uppercase tracking-wider text-[#0284c7]">LAMPIRAN III • LAPORAN PELAKSANAAN TUGAS KEDINASAN</span>
+                <h3 class="text-[13pt] font-bold uppercase text-slate-900 mt-0.5">BUKTI PENGELUARAN OPERASIONAL / PERJALANAN DINAS</h3>
+              </div>
+              <span class="text-[10pt] text-slate-600 font-semibold" data-bind="waktuPelaksanaan">Rabu, 02 Desember 2026</span>
+            </div>
+
+            <div class="avoid-break border border-slate-300 rounded-lg p-5 bg-slate-50/50 text-center max-w-[140mm] mx-auto mt-4">
+              <img id="preview-receipt-img" alt="Bukti Struk Operasional" class="max-h-[135mm] w-auto mx-auto object-contain rounded border border-slate-200 shadow-sm mb-3" />
+              <p id="preview-receipt-caption" class="text-[11pt] font-bold text-slate-800">
+                Bukti Pengeluaran Operasional Perjalanan Dinas
+              </p>
+              <p class="text-[9.5pt] text-slate-500 mt-1" data-bind="dasarSurat">
+                Dasar: Surat Tugas Nomor: 421.5/829-smkn1tangsel/XI/2026
+              </p>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- Footer Web (Disembunyikan saat dicetak PDF) -->
+        <footer id="web-footer" class="no-print text-center py-4 text-xs text-slate-500 dark:text-slate-400">
+          RuruAlbernEdu • Generator Laporan Dinas • Standar Tata Naskah Dinas Pendidikan Indonesia
+        </footer>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * GENERATOR LAPORAN PELAKSANAAN TUGAS KEDINASAN (RuruAlbernEdu)
+     * Arsitektur: Single-File Vanilla JS + LocalStorage Auto-Save + Gemini API
+     * =========================================================================
+     */
+
+    const STORAGE_KEY_DATA = 'rurualbern_laporan_dinas_v1';
+    const STORAGE_KEY_API  = 'rurualbern_gemini_api_key';
+    const STORAGE_KEY_THEME = 'rurualbern_theme_mode';
+
+    // Default SVG Logo Provinsi & Sekolah (agar langsung tampil tajam tanpa broken image)
+    const DEFAULT_LOGO_LEFT = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath d='M60 8 L104 26 V62 C104 88 84 106 60 114 C36 106 16 88 16 62 V26 Z' fill='%230284c7' stroke='%230f172a' stroke-width='3'/%3E%3Cpath d='M60 16 L96 31 V61 C96 82 79 98 60 105 C41 98 24 82 24 61 V31 Z' fill='%23ffffff'/%3E%3Cpolygon points='60,26 65,41 81,41 68,50 73,65 60,56 47,65 52,50 39,41 55,41' fill='%23f59e0b'/%3E%3Cpath d='M36 74 Q60 64 84 74 L80 86 Q60 77 40 86 Z' fill='%23059669'/%3E%3Ctext x='60' y='96' font-family='Arial' font-size='9' font-weight='bold' text-anchor='middle' fill='%230f172a'%3EPROVINSI%3C/text%3E%3C/svg%3E";
+
+    const DEFAULT_LOGO_RIGHT = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='52' fill='%23059669' stroke='%230f172a' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='44' fill='%23ffffff'/%3E%3Cpath d='M60 26 L30 41 L60 56 L90 41 Z' fill='%230284c7'/%3E%3Cpath d='M40 49 V66 C40 73 49 78 60 78 C71 78 80 73 80 66 V49 L60 59 Z' fill='%23059669'/%3E%3Crect x='34' y='84' width='52' height='12' rx='6' fill='%230284c7'/%3E%3Ctext x='60' y='93' font-family='Arial' font-size='8.5' font-weight='bold' text-anchor='middle' fill='%23ffffff'%3ESMK NEGERI 1%3C/text%3E%3C/svg%3E";
+
+    // Data Default / Contoh Lengkap (SMK Negeri 1 Kota Tangerang Selatan)
+    const EXAMPLE_DATA = {
+      instansiInduk: "PEMERINTAH PROVINSI BANTEN - DINAS PENDIDIKAN DAN KEBUDAYAAN",
+      namaSekolah: "SMK NEGERI 1 KOTA TANGERANG SELATAN",
+      alamatSekolah: "Jl. Raya Serpong, Kel. Cilenggang, Kec. Serpong, Kota Tangerang Selatan, Banten 15310",
+      telpSekolah: "(021) 5380000",
+      emailSekolah: "info@smkn1tangsel.sch.id",
+      webSekolah: "www.smkn1tangsel.sch.id",
+      logoLeft: DEFAULT_LOGO_LEFT,
+      logoRight: DEFAULT_LOGO_RIGHT,
+
+      dasarSurat: "Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026",
+      judulKegiatan: "Pendampingan Penjemputan Siswa dan Siswi Praktik Kerja Lapangan (PKL)",
+      waktuPelaksanaan: "Rabu, 02 Desember 2026",
+      tempatTanggalLaporan: "Tangerang Selatan, 03 Desember 2026",
+      namaLokasi: "PT Duta Metal Teknindo",
+      alamatLokasi: "Rawa Mekar Jaya, Kec. Serpong, Kota Tangerang Selatan, Banten 15318",
+
+      namaPelaksana: "H. Ru'yat, S.Pd.",
+      nipPelaksana: "198404062022211025",
+      pangkatPelaksana: "Ahli Pertama - IX",
+      jabatanPelaksana: "Guru / Pembimbing Praktik Kerja Lapangan",
+
+      namaKepsek: "A. Marta Nurdin S, S.T., M.Pd.",
+      nipKepsek: "19730307 200604 1 003",
+      pangkatKepsek: "Pembina Utama Muda, IV/c",
+
+      poinKoordinasi: "- Menjemput 4 siswa kelas XII jurusan Teknik Pemesinan yang telah menuntaskan program PKL selama 6 bulan.\n- Diterima langsung oleh Bapak Hendra Wijaya (HRD & Pembimbing Industri PT Duta Metal Teknindo).\n- Hasil evaluasi industri: siswa menunjukkan kedisiplinan tinggi, taat prosedur K3, dan terampil mengoperasikan mesin bubut/frais dasar.\n- Pembimbing industri menyerahkan nilai akhir PKL, rekap absensi, dan menandatangani jurnal harian siswa.\n- Pihak perusahaan membuka peluang kelanjutan MoU untuk penempatan PKL gelombang berikutnya.",
+
+      photos: [],
+      receipt: null,
+      receiptCaption: "Bukti Pengeluaran Operasional Perjalanan Dinas",
+      suratTugasImg: null,
+
+      narratives: null // Jika null, gunakan teks bawaan di HTML
+    };
+
+    let appState = JSON.parse(JSON.stringify(EXAMPLE_DATA));
+    let currentZoom = 1.0;
+
+    // Simpan narasi bawaan HTML sebagai cadangan saat reset/contoh data
+    const DEFAULT_NARRATIVES_HTML = {};
+
+    window.addEventListener('DOMContentLoaded', () => {
+      ['latarBelakang', 'tujuan', 'rencanaTindakLanjut', 'penutup', 'notulenResmi'].forEach(key => {
+        const el = document.getElementById(`sec-${key}`);
+        if (el) DEFAULT_NARRATIVES_HTML[key] = el.innerHTML;
+      });
+
+      initTheme();
+      initApiKey();
+      loadStateFromStorage();
+      bindFormInputs();
+      syncAllToUI();
+    });
+
+    /**
+     * =========================================================================
+     * 1. TEMA LAYAR (TERANG / GELAP) & TOAST NOTIFIKASI
+     * =========================================================================
+     */
+    function initTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'light';
+      applyTheme(savedTheme);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const nextTheme = isDark ? 'light' : 'dark';
+      localStorage.setItem(STORAGE_KEY_THEME, nextTheme);
+      applyTheme(nextTheme);
+    }
+
+    function applyTheme(mode) {
+      const htmlEl = document.documentElement;
+      const labelEl = document.getElementById('theme-label');
+      if (mode === 'dark') {
+        htmlEl.classList.add('dark');
+        htmlEl.classList.remove('light');
+        if (labelEl) labelEl.textContent = 'Mode Terang';
+      } else {
+        htmlEl.classList.remove('dark');
+        htmlEl.classList.add('light');
+        if (labelEl) labelEl.textContent = 'Mode Gelap';
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-semibold leading-relaxed transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    /**
+     * =========================================================================
+     * 2. MANAJEMEN GEMINI API KEY (LOCALSTORAGE)
+     * =========================================================================
+     */
+    function initApiKey() {
+      const savedKey = localStorage.getItem(STORAGE_KEY_API) || '';
+      const input = document.getElementById('gemini-api-key');
+      if (input) input.value = savedKey;
+      updateApiStatusBadge(Boolean(savedKey.trim()));
+    }
+
+    function saveApiKey() {
+      const input = document.getElementById('gemini-api-key');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) {
+        localStorage.removeItem(STORAGE_KEY_API);
+        updateApiStatusBadge(false);
+        showToast('API Key dikosongkan.', 'warning');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY_API, val);
+      updateApiStatusBadge(true);
+      showToast('Google Gemini API Key berhasil disimpan!', 'success');
+    }
+
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById('gemini-api-key');
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function updateApiStatusBadge(isConnected) {
+      const badge = document.getElementById('api-status-badge');
+      if (!badge) return;
+      if (isConnected) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Terhubung';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Belum Diatur';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. AUTO-SAVE LOCALSTORAGE, CONTOH DATA & RESET MODAL
+     * =========================================================================
+     */
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appState));
+        const indicator = document.getElementById('autosave-indicator');
+        if (indicator) {
+          indicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Tersimpan Otomatis';
+        }
+      } catch (e) {
+        console.warn('Gagal menyimpan ke localStorage:', e);
+        showToast('Penyimpanan lokal penuh. Kurangi ukuran/jumlah foto lampiran.', 'warning');
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...JSON.parse(JSON.stringify(EXAMPLE_DATA)), ...parsed };
+          if (appState.waktuPelaksanaan) {
+            appState.waktuPelaksanaan = normalizeWaktuPelaksanaan(appState.waktuPelaksanaan);
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal memuat state dari localStorage:', e);
+      }
+    }
+
+    function normalizeWaktuPelaksanaan(val) {
+      if (!val) return '';
+      return String(val)
+        .replace(/^(hari\s+)/i, '')
+        .replace(/,\s*tanggal\s+/i, ', ')
+        .trim();
+    }
+
+    function fillExampleData(notify = false) {
+      appState = JSON.parse(JSON.stringify(EXAMPLE_DATA));
+      saveStateToStorage();
+      syncAllToUI();
+      if (notify) {
+        showToast('Contoh data SMK Negeri 1 Kota Tangerang Selatan berhasil dimuat.', 'success');
+      }
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmResetData() {
+      appState = {
+        instansiInduk: "",
+        namaSekolah: "",
+        alamatSekolah: "",
+        telpSekolah: "",
+        emailSekolah: "",
+        webSekolah: "",
+        logoLeft: DEFAULT_LOGO_LEFT,
+        logoRight: DEFAULT_LOGO_RIGHT,
+        dasarSurat: "",
+        judulKegiatan: "",
+        waktuPelaksanaan: "",
+        tempatTanggalLaporan: "",
+        namaLokasi: "",
+        alamatLokasi: "",
+        namaPelaksana: "",
+        nipPelaksana: "",
+        pangkatPelaksana: "",
+        jabatanPelaksana: "",
+        namaKepsek: "",
+        nipKepsek: "",
+        pangkatKepsek: "",
+        poinKoordinasi: "",
+        photos: [],
+        receipt: null,
+        receiptCaption: "Bukti Pengeluaran Operasional Perjalanan Dinas",
+        suratTugasImg: null,
+        narratives: {
+          latarBelakang: "<p>Silakan lengkapi data pada panel kiri dan klik tombol Generate Laporan Lengkap (AI) untuk menyusun narasi Latar Belakang...</p>",
+          tujuan: "<p>Silakan lengkapi data pada panel kiri dan klik tombol Generate Laporan Lengkap (AI) untuk menyusun narasi Tujuan...</p>",
+          rencanaTindakLanjut: "<p>Silakan lengkapi data pada panel kiri dan klik tombol Generate Laporan Lengkap (AI) untuk menyusun Rencana Tindak Lanjut...</p>",
+          penutup: "<p>Silakan lengkapi data pada panel kiri dan klik tombol Generate Laporan Lengkap (AI) untuk menyusun narasi Penutup...</p>",
+          notulenResmi: "<p class='no-indent font-bold'>Pokok-Pokok Hasil Koordinasi:</p><ol class='list-decimal pl-6 space-y-2'><li>Belum ada catatan lapangan.</li></ol>"
+        }
+      };
+      saveStateToStorage();
+      syncAllToUI();
+      closeResetModal();
+      showToast('Seluruh data formulir dan lampiran telah direset.', 'info');
+    }
+
+    function bindFormInputs() {
+      document.querySelectorAll('.form-input[data-field]').forEach(el => {
+        el.addEventListener('input', () => {
+          const field = el.getAttribute('data-field');
+          appState[field] = field === 'waktuPelaksanaan'
+            ? normalizeWaktuPelaksanaan(el.value)
+            : el.value;
+          saveStateToStorage();
+          syncBindingsOnly();
+        });
+      });
+    }
+
+    function syncBindingsOnly() {
+      if (appState.waktuPelaksanaan) {
+        appState.waktuPelaksanaan = normalizeWaktuPelaksanaan(appState.waktuPelaksanaan);
+      }
+      document.querySelectorAll('[data-bind]').forEach(target => {
+        const key = target.getAttribute('data-bind');
+        const val = appState[key] || '';
+        if (key === 'instansiInduk' && val.includes(' - ')) {
+          target.innerHTML = val.split(' - ').map(s => escapeHtml(s.trim())).join('<br>');
+        } else {
+          target.textContent = val;
+        }
+      });
+
+      const yearMatch = (appState.waktuPelaksanaan || appState.tempatTanggalLaporan || '').match(/\b(20\d{2})\b/);
+      const coverYear = document.getElementById('cover-year');
+      if (coverYear && yearMatch) {
+        coverYear.textContent = `TAHUN ${yearMatch[1]}`;
+      }
+    }
+
+    function syncAllToUI() {
+      document.querySelectorAll('.form-input[data-field]').forEach(el => {
+        const field = el.getAttribute('data-field');
+        el.value = appState[field] || '';
+      });
+
+      syncBindingsOnly();
+
+      const leftSrc = appState.logoLeft || DEFAULT_LOGO_LEFT;
+      const rightSrc = appState.logoRight || DEFAULT_LOGO_RIGHT;
+      ['thumb-logo-kiri', 'cover-logo-kiri', 'kop-logo-kiri'].forEach(id => {
+        const img = document.getElementById(id);
+        if (img) img.src = leftSrc;
+      });
+      ['thumb-logo-kanan', 'cover-logo-kanan', 'kop-logo-kanan'].forEach(id => {
+        const img = document.getElementById(id);
+        if (img) img.src = rightSrc;
+      });
+
+      ['latarBelakang', 'tujuan', 'rencanaTindakLanjut', 'penutup', 'notulenResmi'].forEach(key => {
+        const secEl = document.getElementById(`sec-${key}`);
+        if (secEl) {
+          if (appState.narratives && appState.narratives[key]) {
+            secEl.innerHTML = appState.narratives[key];
+          } else if (DEFAULT_NARRATIVES_HTML[key]) {
+            secEl.innerHTML = DEFAULT_NARRATIVES_HTML[key];
+          }
+        }
+      });
+
+      renderPhotosUI();
+      renderReceiptUI();
+      renderSuratTugasUI();
+      updateAllWordCounts();
+    }
+
+    function onNarrativeEdit(key) {
+      const secEl = document.getElementById(`sec-${key}`);
+      if (!secEl) return;
+      if (!appState.narratives) {
+        appState.narratives = { ...DEFAULT_NARRATIVES_HTML };
+      }
+      appState.narratives[key] = secEl.innerHTML;
+      saveStateToStorage();
+      updateAllWordCounts();
+    }
+
+    function updateAllWordCounts() {
+      ['latarBelakang', 'tujuan', 'rencanaTindakLanjut', 'penutup'].forEach(key => {
+        const secEl = document.getElementById(`sec-${key}`);
+        const badgeEl = document.getElementById(`wc-${key}`);
+        if (!secEl || !badgeEl) return;
+
+        const text = (secEl.innerText || secEl.textContent || '').trim();
+        const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+        badgeEl.textContent = `${words} kata`;
+
+        if (words >= 80 && words <= 210) {
+          badgeEl.className = 'word-badge no-print text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300';
+        } else {
+          badgeEl.className = 'word-badge no-print text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-300';
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 4. PENGELOLAAN LOGO, FOTO DOKUMENTASI & STRUK OPERASIONAL
+     * =========================================================================
+     */
+    function compressImageToDataURL(file, maxDim = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak valid.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const isPng = file.type === 'image/png';
+            resolve(canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleLogoUpload(event, side) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToDataURL(file, 400, 0.85);
+        if (side === 'left') {
+          appState.logoLeft = dataUrl;
+        } else {
+          appState.logoRight = dataUrl;
+        }
+        saveStateToStorage();
+        syncAllToUI();
+        showToast(`Logo ${side === 'left' ? 'kiri' : 'kanan'} berhasil diperbarui.`, 'success');
+      } catch (err) {
+        showToast('Gagal mengunggah logo.', 'error');
+      }
+    }
+
+    async function handleDocsUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      try {
+        for (const file of files) {
+          const dataUrl = await compressImageToDataURL(file, 960, 0.78);
+          const idx = appState.photos.length + 1;
+          appState.photos.push({
+            id: Date.now() + Math.random(),
+            src: dataUrl,
+            caption: `Dokumentasi Kegiatan ${idx}: Koordinasi dan pendampingan di ${appState.namaLokasi || 'lokasi kegiatan'}.`
+          });
+        }
+        saveStateToStorage();
+        renderPhotosUI();
+        showToast(`${files.length} foto dokumentasi ditambahkan.`, 'success');
+      } catch (err) {
+        showToast('Sebagian foto gagal diproses.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function updatePhotoCaption(index, value) {
+      if (appState.photos[index]) {
+        appState.photos[index].caption = value;
+        saveStateToStorage();
+        renderPreviewPhotosOnly();
+      }
+    }
+
+    function removePhoto(index) {
+      appState.photos.splice(index, 1);
+      saveStateToStorage();
+      renderPhotosUI();
+    }
+
+    function renderPhotosUI() {
+      const listContainer = document.getElementById('photo-list-container');
+      const countLabel = document.getElementById('photo-count-label');
+      if (countLabel) countLabel.textContent = `${appState.photos.length} Foto`;
+
+      if (listContainer) {
+        listContainer.innerHTML = appState.photos.map((photo, idx) => `
+          <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+            <img src="${escapeAttr(photo.src)}" alt="Foto ${idx + 1}" class="w-14 h-14 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">Foto #${idx + 1}</span>
+                <button type="button" onclick="removePhoto(${idx})" class="text-[11px] text-rose-500 hover:underline font-semibold">Hapus</button>
+              </div>
+              <input type="text" value="${escapeAttr(photo.caption)}" oninput="updatePhotoCaption(${idx}, this.value)" placeholder="Keterangan foto..." class="w-full px-2 py-1 text-[11px] rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 outline-none" />
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderPreviewPhotosOnly();
+    }
+
+    function renderPreviewPhotosOnly() {
+      const grid = document.getElementById('preview-photos-grid');
+      if (!grid) return;
+
+      if (!appState.photos || appState.photos.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-2 border border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-400 text-[11pt]">
+            Belum ada foto dokumentasi kegiatan yang diunggah. Silakan unggah foto melalui panel formulir di sebelah kiri.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = appState.photos.map((photo, idx) => `
+        <div class="avoid-break border border-slate-300 rounded-lg p-2.5 bg-white flex flex-col">
+          <div class="w-full h-[56mm] bg-slate-50 rounded overflow-hidden flex items-center justify-center border border-slate-200 mb-2">
+            <img src="${escapeAttr(photo.src)}" alt="Dokumentasi ${idx + 1}" class="max-w-full max-h-full object-contain" />
+          </div>
+          <p class="text-[10pt] text-center text-slate-800 leading-snug">
+            ${escapeHtml(photo.caption || `Dokumentasi Kegiatan ${idx + 1}`)}
+          </p>
+        </div>
+      `).join('');
+    }
+
+    async function handleReceiptUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToDataURL(file, 960, 0.8);
+        appState.receipt = dataUrl;
+        saveStateToStorage();
+        renderReceiptUI();
+        showToast('Bukti pengeluaran operasional berhasil diunggah.', 'success');
+      } catch (err) {
+        showToast('Gagal memproses gambar struk.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function updateReceiptCaption(val) {
+      appState.receiptCaption = val;
+      saveStateToStorage();
+      const capEl = document.getElementById('preview-receipt-caption');
+      if (capEl) capEl.textContent = val || 'Bukti Pengeluaran Operasional Perjalanan Dinas';
+    }
+
+    function removeReceipt() {
+      appState.receipt = null;
+      saveStateToStorage();
+      renderReceiptUI();
+      showToast('Bukti pengeluaran dihapus.', 'info');
+    }
+
+    function renderReceiptUI() {
+      const thumbBox = document.getElementById('receipt-thumb-box');
+      const thumbImg = document.getElementById('receipt-thumb-img');
+      const capInput = document.getElementById('receipt-caption-input');
+      const removeBtn = document.getElementById('remove-receipt-btn');
+      const a4Sheet = document.getElementById('sheet-lampiran-struk');
+      const previewImg = document.getElementById('preview-receipt-img');
+
+      if (!thumbBox || !a4Sheet) return;
+
+      if (appState.receipt) {
+        thumbBox.classList.remove('hidden');
+        removeBtn.classList.remove('hidden');
+        a4Sheet.classList.remove('hidden');
+        if (thumbImg) thumbImg.src = appState.receipt;
+        if (previewImg) previewImg.src = appState.receipt;
+        if (capInput) capInput.value = appState.receiptCaption || '';
+        document.getElementById('preview-receipt-caption').textContent = appState.receiptCaption || 'Bukti Pengeluaran Operasional Perjalanan Dinas';
+      } else {
+        thumbBox.classList.add('hidden');
+        removeBtn.classList.add('hidden');
+        a4Sheet.classList.add('hidden');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4B. EKSTRAKSI OTOMATIS DATA DARI FOTO SURAT TUGAS (GEMINI VISION AI)
+     * =========================================================================
+     */
+    function renderSuratTugasUI() {
+      const box = document.getElementById('surat-tugas-preview-box');
+      const thumb = document.getElementById('surat-tugas-thumb');
+      const label = document.getElementById('surat-tugas-upload-label');
+      if (!box || !thumb || !label) return;
+
+      if (appState.suratTugasImg) {
+        box.classList.remove('hidden');
+        thumb.src = appState.suratTugasImg;
+        label.textContent = 'Ganti Foto / Gambar Surat Tugas';
+      } else {
+        box.classList.add('hidden');
+        thumb.src = '';
+        label.textContent = 'Pilih Foto / Gambar Surat Tugas';
+      }
+    }
+
+    function removeSuratTugas() {
+      appState.suratTugasImg = null;
+      const input = document.getElementById('surat-tugas-file-input');
+      if (input) input.value = '';
+      saveStateToStorage();
+      renderSuratTugasUI();
+      showToast('Foto Surat Tugas dihapus.', 'info');
+    }
+
+    async function handleSuratTugasUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        // Kompresi dengan resolusi cukup tinggi (1280px) agar teks kecil di Surat Tugas terbaca tajam oleh AI
+        const dataUrl = await compressImageToDataURL(file, 1280, 0.85);
+        appState.suratTugasImg = dataUrl;
+        saveStateToStorage();
+        renderSuratTugasUI();
+        await extractSuratTugasWithAI(dataUrl);
+      } catch (err) {
+        showToast('Gagal memproses gambar Surat Tugas.', 'error');
+      }
+    }
+
+    async function reExtractSuratTugas() {
+      if (!appState.suratTugasImg) return;
+      await extractSuratTugasWithAI(appState.suratTugasImg);
+    }
+
+    async function extractSuratTugasWithAI(dataUrl) {
+      const apiKey = (document.getElementById('gemini-api-key').value || localStorage.getItem(STORAGE_KEY_API) || '').trim();
+      if (!apiKey) {
+        showToast('Gambar disimpan, namun harap masukkan & simpan Gemini API Key untuk membaca isi Surat Tugas!', 'warning');
+        document.getElementById('gemini-api-key').focus();
+        return;
+      }
+
+      const matches = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      if (!matches) {
+        showToast('Format gambar tidak didukung untuk pembacaan AI.', 'error');
+        return;
+      }
+      const mimeType = matches[1];
+      const base64Data = matches[2];
+
+      const overlay = document.getElementById('loading-overlay');
+      const statusText = document.getElementById('loading-status-text');
+      const progressBar = document.getElementById('loading-progress-bar');
+
+      overlay.classList.remove('hidden');
+      progressBar.style.width = '35%';
+      statusText.textContent = 'Membaca & mengekstrak seluruh rincian dari foto Surat Tugas...';
+
+      const extractionPrompt = `Anda adalah asisten administrasi pendidikan Indonesia yang sangat teliti.
+Perhatikan foto/gambar Surat Tugas berikut ini, lalu ekstrak seluruh informasi yang tertulis ke dalam format JSON terstruktur.
+
+Aturan Ekstraksi:
+1. Isi setiap properti sesuai teks yang tertera pada Surat Tugas. Jika suatu informasi tidak tertulis di gambar, isi dengan string kosong "".
+2. "instansiInduk": Nama pemerintah provinsi / dinas pendidikan di kop surat (gabungkan dengan " - ", misal: "PEMERINTAH PROVINSI BANTEN - DINAS PENDIDIKAN DAN KEBUDAYAAN").
+3. "dasarSurat": Format lengkap nomor dan tanggal surat tugas (misal: "Nomor: 421.5/829-smkn1tangsel/XI/2026 tanggal 23 November 2026").
+4. "judulKegiatan": Uraian tugas / maksud perjalanan dinas pada bagian "Untuk" / "Melaksanakan tugas" (tuliskan sebagai judul kegiatan yang rapi).
+5. "waktuPelaksanaan": Hari dan tanggal pelaksanaan tugas tanpa kata "tanggal" (format baku: "Hari, DD Bulan YYYY", misal: "Selasa, 01 Desember 2026", JANGAN tulis "Selasa, tanggal 01 Desember 2026").
+6. "tempatTanggalLaporan": Tempat ditetapkannya surat dan tanggal setelah kegiatan (atau tanggal surat jika tidak ada).
+7. "namaLokasi": Nama instansi/perusahaan/tempat tujuan tugas.
+8. "alamatLokasi": Alamat lengkap tempat tujuan tugas.
+9. "namaPelaksana", "nipPelaksana", "pangkatPelaksana", "jabatanPelaksana": Data pegawai yang ditugaskan (jika lebih dari satu, cantumkan pelaksana utama atau gabungkan dengan rapi).
+10. "namaKepsek", "nipKepsek", "pangkatKepsek": Data pejabat penandatangan Surat Tugas (Kepala Sekolah).
+11. "poinKoordinasi": Rangkuman 3-5 poin ringkas maksud/rincian tugas yang tercantum dalam Surat Tugas sebagai bahan awal notulen.`;
+
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: extractionPrompt },
+            { inlineData: { mimeType, data: base64Data } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              instansiInduk: { type: "STRING" },
+              namaSekolah: { type: "STRING" },
+              alamatSekolah: { type: "STRING" },
+              telpSekolah: { type: "STRING" },
+              emailSekolah: { type: "STRING" },
+              webSekolah: { type: "STRING" },
+              dasarSurat: { type: "STRING" },
+              judulKegiatan: { type: "STRING" },
+              waktuPelaksanaan: { type: "STRING" },
+              tempatTanggalLaporan: { type: "STRING" },
+              namaLokasi: { type: "STRING" },
+              alamatLokasi: { type: "STRING" },
+              namaPelaksana: { type: "STRING" },
+              nipPelaksana: { type: "STRING" },
+              pangkatPelaksana: { type: "STRING" },
+              jabatanPelaksana: { type: "STRING" },
+              namaKepsek: { type: "STRING" },
+              nipKepsek: { type: "STRING" },
+              pangkatKepsek: { type: "STRING" },
+              poinKoordinasi: { type: "STRING" }
+            },
+            required: [
+              "dasarSurat", "judulKegiatan", "waktuPelaksanaan",
+              "namaLokasi", "namaPelaksana", "namaKepsek"
+            ]
+          }
+        }
+      };
+
+      const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview'];
+
+      try {
+        progressBar.style.width = '70%';
+        let response = null;
+        let lastErrorMsg = '';
+
+        for (const modelName of candidateModels) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.ok) {
+            break;
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            lastErrorMsg = errData?.error?.message || `HTTP Error ${response.status}`;
+            if (response.status === 401 || response.status === 403) break;
+          }
+        }
+
+        if (!response || !response.ok) {
+          throw new Error(lastErrorMsg || 'Gagal membaca gambar Surat Tugas.');
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('Respons pembacaan gambar kosong.');
+        }
+
+        const extracted = JSON.parse(rawText);
+        const fieldsToUpdate = [
+          'instansiInduk', 'namaSekolah', 'alamatSekolah', 'telpSekolah', 'emailSekolah', 'webSekolah',
+          'dasarSurat', 'judulKegiatan', 'waktuPelaksanaan', 'tempatTanggalLaporan',
+          'namaLokasi', 'alamatLokasi', 'namaPelaksana', 'nipPelaksana',
+          'pangkatPelaksana', 'jabatanPelaksana', 'namaKepsek', 'nipKepsek',
+          'pangkatKepsek', 'poinKoordinasi'
+        ];
+
+        fieldsToUpdate.forEach(key => {
+          if (extracted[key] && String(extracted[key]).trim() !== '') {
+            const cleanVal = String(extracted[key]).trim();
+            appState[key] = key === 'waktuPelaksanaan'
+              ? normalizeWaktuPelaksanaan(cleanVal)
+              : cleanVal;
+          }
+        });
+
+        progressBar.style.width = '100%';
+        saveStateToStorage();
+        syncAllToUI();
+
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          showToast('Data Surat Tugas berhasil diisi otomatis! Klik "Generate Laporan Lengkap (AI)" untuk menyusun narasi.', 'success');
+        }, 350);
+
+      } catch (error) {
+        overlay.classList.add('hidden');
+        showToast(`Gagal mengekstrak Surat Tugas: ${error.message}`, 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. LOGIKA GENERASI NARASI AI DENGAN GOOGLE GEMINI API
+     * =========================================================================
+     */
+    async function generateFullReportWithAI() {
+      const apiKey = (document.getElementById('gemini-api-key').value || localStorage.getItem(STORAGE_KEY_API) || '').trim();
+      if (!apiKey) {
+        showToast('Harap masukkan dan simpan Google Gemini API Key terlebih dahulu!', 'error');
+        document.getElementById('gemini-api-key').focus();
+        return;
+      }
+
+      const overlay = document.getElementById('loading-overlay');
+      const statusText = document.getElementById('loading-status-text');
+      const progressBar = document.getElementById('loading-progress-bar');
+
+      overlay.classList.remove('hidden');
+      progressBar.style.width = '25%';
+      statusText.textContent = 'Mengirim konteks Surat Tugas & catatan lapangan ke Gemini 3.5 Flash Lite...';
+
+      const systemPrompt = `Anda adalah Spesialis Tata Naskah Dinas Pendidikan Indonesia dan Senior Asesor Administrasi Sekolah (SMK/SMA) di lingkungan Pemerintah Provinsi Banten.
+Tugas Anda adalah menyusun Laporan Pelaksanaan Tugas Kedinasan yang sangat formal, baku sesuai PUEBI/EYD V, administratif, objektif, dan ringkas-padat.
+
+ATURAN KETAT PANJANG KATA (WAJIB DIPATUHI):
+Setiap dari 4 bagian utama (latarBelakang, tujuan, rencanaTindakLanjut, penutup) WAJIB tetap ada dan memiliki panjang antara 80 hingga 200 kata (target ideal ~110-160 kata per bagian, dibagi menjadi 2 paragraf yang padat, lugas, dan efektif). JANGAN kurang dari 80 kata dan JANGAN melebihi 200 kata per bagian!
+
+Format keluaran HARUS berupa JSON murni yang valid dengan 5 properti string berikut:
+1. "latarBelakang": 2 paragraf ringkas-padat (80-200 kata) tentang urgensi kegiatan/pendidikan vokasi, profil singkat lokasi mitra, alasan pelaksanaan tugas, serta dasar hukum Surat Tugas.
+2. "tujuan": 2 paragraf ringkas-padat (80-200 kata) menguraikan tujuan umum dan 4 tujuan khusus secara lugas (kelancaran/keamanan kegiatan, penguatan kemitraan link and match, evaluasi kompetensi/lapangan, serta tertib administrasi pelaporan & e-Kinerja).
+3. "rencanaTindakLanjut": 2 paragraf ringkas-padat (80-200 kata) merinci 4 langkah konkret pasca-kegiatan secara sistematis dan terukur.
+4. "penutup": 2 paragraf ringkas-padat (80-200 kata) berisi kesimpulan keterlaksanaan tugas, apresiasi kepada mitra dan pimpinan, harapan ke depan, serta ucapan terima kasih formal.
+5. "notulenResmi": Susunan notulen/resume kegiatan lapangan yang rapi dalam format HTML (<p class="no-indent font-bold">...</p><ol class="list-decimal pl-6 space-y-2 text-justify"><li>...</li></ol>) berdasarkan poin catatan lapangan pengguna.`;
+
+      const userPrompt = `Susun naskah Laporan Pelaksanaan Tugas Kedinasan lengkap berdasarkan data autentik berikut:
+- Instansi Induk: ${appState.instansiInduk}
+- Nama Sekolah: ${appState.namaSekolah}
+- Dasar Pelaksanaan: ${appState.dasarSurat}
+- Judul Kegiatan: ${appState.judulKegiatan}
+- Hari, Tanggal Pelaksanaan: ${appState.waktuPelaksanaan}
+- Lokasi Kegiatan: ${appState.namaLokasi} (${appState.alamatLokasi})
+- Pelaksana Tugas: ${appState.namaPelaksana} (NIP/NIPPPK: ${appState.nipPelaksana}, Pangkat/Gol: ${appState.pangkatPelaksana}, Jabatan: ${appState.jabatanPelaksana})
+- Kepala Sekolah: ${appState.namaKepsek} (NIP: ${appState.nipKepsek})
+- Poin-Poin Hasil Koordinasi / Catatan Lapangan:
+${appState.poinKoordinasi || 'Pelaksanaan tugas koordinasi dan monitoring berjalan lancar sesuai jadwal.'}
+
+Pastikan keempat bagian (latarBelakang, tujuan, rencanaTindakLanjut, penutup) tetap lengkap dan masing-masing ditulis ringkas-padat sepanjang 80–200 kata dengan gaya bahasa birokrasi pendidikan yang efektif.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          temperature: 0.65,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              latarBelakang: { type: "STRING" },
+              tujuan: { type: "STRING" },
+              rencanaTindakLanjut: { type: "STRING" },
+              penutup: { type: "STRING" },
+              notulenResmi: { type: "STRING" }
+            },
+            required: ["latarBelakang", "tujuan", "rencanaTindakLanjut", "penutup", "notulenResmi"]
+          }
+        }
+      };
+
+      const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview'];
+
+      try {
+        const timer1 = setTimeout(() => {
+          progressBar.style.width = '60%';
+          statusText.textContent = 'Menyusun narasi A. Latar Belakang & B. Tujuan (80–200 kata)...';
+        }, 2500);
+
+        const timer2 = setTimeout(() => {
+          progressBar.style.width = '85%';
+          statusText.textContent = 'Menyusun C. Rencana Tindak Lanjut, D. Penutup & Lampiran Notulen Resmi...';
+        }, 6000);
+
+        let response = null;
+        let lastErrorMsg = '';
+
+        for (const modelName of candidateModels) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          response = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.ok) {
+            break;
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            lastErrorMsg = errData?.error?.message || `HTTP Error ${response.status}`;
+            if (response.status === 401 || response.status === 403) {
+              break;
+            }
+          }
+        }
+
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+
+        if (!response || !response.ok) {
+          throw new Error(lastErrorMsg || 'Gagal terhubung ke layanan Gemini API.');
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('Respons dari Gemini API kosong atau tidak valid.');
+        }
+
+        const parsed = JSON.parse(rawText);
+
+        appState.narratives = {
+          latarBelakang: formatParagraphsToHTML(parsed.latarBelakang),
+          tujuan: formatParagraphsToHTML(parsed.tujuan),
+          rencanaTindakLanjut: formatParagraphsToHTML(parsed.rencanaTindakLanjut),
+          penutup: formatParagraphsToHTML(parsed.penutup),
+          notulenResmi: parsed.notulenResmi.includes('<') ? parsed.notulenResmi : formatParagraphsToHTML(parsed.notulenResmi)
+        };
+
+        progressBar.style.width = '100%';
+        saveStateToStorage();
+        syncAllToUI();
+
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          showToast('Laporan ringkas 80–200 kata/bagian & notulen berhasil dibuat!', 'success');
+          if (window.innerWidth < 1024) {
+            switchMobileView('preview');
+          }
+        }, 400);
+
+      } catch (error) {
+        overlay.classList.add('hidden');
+        showToast(`Gagal memanggil Gemini API: ${error.message}`, 'error');
+      }
+    }
+
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1200) {
+      for (let i = 0; i < retries; i++) {
+        const res = await fetch(url, options);
+        if (res.status !== 429 && res.status < 500) {
+          return res;
+        }
+        if (i < retries - 1) {
+          await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+        }
+      }
+      return fetch(url, options);
+    }
+
+    function formatParagraphsToHTML(text) {
+      if (!text) return '';
+      if (text.trim().startsWith('<p>')) return text;
+      return text
+        .split(/\n+/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(p => `<p>${escapeHtml(p)}</p>`)
+        .join('\n');
+    }
+
+    /**
+     * =========================================================================
+     * 6. KONTROL RESPONSIF MOBILE & ZOOM PREVIEW
+     * =========================================================================
+     */
+    function switchMobileView(view) {
+      const inputPanel = document.getElementById('input-panel');
+      const previewPanel = document.getElementById('preview-panel');
+      const btnForm = document.getElementById('mob-btn-form');
+      const btnPreview = document.getElementById('mob-btn-preview');
+
+      if (view === 'form') {
+        inputPanel.classList.remove('hidden');
+        previewPanel.classList.add('hidden');
+        previewPanel.classList.remove('flex');
+
+        btnForm.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm';
+        btnPreview.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
+      } else {
+        inputPanel.classList.add('hidden');
+        previewPanel.classList.remove('hidden');
+        previewPanel.classList.add('flex');
+
+        btnPreview.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-ion-600 dark:text-ion-400 shadow-sm';
+        btnForm.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
+      }
+    }
+
+    function adjustPreviewZoom(delta) {
+      currentZoom = Math.min(1.3, Math.max(0.6, +(currentZoom + delta).toFixed(1)));
+      const wrapper = document.getElementById('a4-pages-wrapper');
+      wrapper.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level-text').textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    /**
+     * =========================================================================
+     * 7. EKSPOR PDF & CETAK DOKUMEN A4 (MENDUKUNG BROWSER & IFRAME PREVIEW)
+     * =========================================================================
+     */
+    async function handleDownloadOrPrintPDF() {
+      const btn = document.getElementById('btn-download-pdf');
+      const label = document.getElementById('btn-download-pdf-label');
+      const wrapper = document.getElementById('a4-pages-wrapper');
+      const prevZoom = currentZoom;
+
+      // Reset sementara skala preview ke 100% agar dimensi A4 presisi
+      if (wrapper) {
+        wrapper.style.transform = 'scale(1)';
+      }
+
+      const isInIframe = (() => {
+        try {
+          return window.self !== window.top;
+        } catch (e) {
+          return true;
+        }
+      })();
+
+      // Jika dibuka di tab browser penuh (bukan sandbox iframe), gunakan dialog cetak native A4
+      if (!isInIframe) {
+        window.print();
+        if (wrapper) {
+          wrapper.style.transform = `scale(${prevZoom})`;
+        }
+        return;
+      }
+
+      // Jika berada di dalam iframe (seperti mode Preview), unduh file PDF langsung via html2pdf
+      if (typeof window.html2pdf === 'undefined') {
+        showToast('Memuat pustaka PDF, silakan coba klik kembali dalam beberapa detik.', 'warning');
+        if (wrapper) wrapper.style.transform = `scale(${prevZoom})`;
+        return;
+      }
+
+      let renderBackdrop = null;
+
+      try {
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = 'Menyiapkan PDF...';
+
+        // Kloning dokumen A4 untuk dibersihkan dari elemen UI
+        const clone = wrapper.cloneNode(true);
+        clone.style.transform = 'none';
+        clone.style.margin = '0';
+        clone.style.padding = '0';
+
+        clone.querySelectorAll('.no-print, .word-badge').forEach(el => el.remove());
+        clone.querySelectorAll('[contenteditable="true"]').forEach(el => {
+          el.removeAttribute('contenteditable');
+          el.style.outline = 'none';
+          el.style.background = 'transparent';
+        });
+
+        // Panggung render di lapisan atas (z-index tinggi) dengan tirai penutup agar html2canvas tidak pernah menangkap halaman kosong
+        renderBackdrop = document.createElement('div');
+        renderBackdrop.style.position = 'fixed';
+        renderBackdrop.style.inset = '0';
+        renderBackdrop.style.zIndex = '99999';
+        renderBackdrop.style.backgroundColor = 'rgba(15, 23, 42, 0.85)';
+        renderBackdrop.style.display = 'flex';
+        renderBackdrop.style.alignItems = 'flex-start';
+        renderBackdrop.style.justifyContent = 'center';
+        renderBackdrop.style.overflow = 'hidden';
+
+        const statusBanner = document.createElement('div');
+        statusBanner.style.position = 'fixed';
+        statusBanner.style.top = '50%';
+        statusBanner.style.left = '50%';
+        statusBanner.style.transform = 'translate(-50%, -50%)';
+        statusBanner.style.zIndex = '100001';
+        statusBanner.style.backgroundColor = '#0f172a';
+        statusBanner.style.color = '#ffffff';
+        statusBanner.style.padding = '16px 24px';
+        statusBanner.style.borderRadius = '14px';
+        statusBanner.style.fontFamily = 'Inter, sans-serif';
+        statusBanner.style.fontSize = '13px';
+        statusBanner.style.fontWeight = '600';
+        statusBanner.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.4)';
+        statusBanner.textContent = 'Menyusun halaman PDF A4 secara presisi...';
+
+        const renderStage = document.createElement('div');
+        renderStage.style.position = 'fixed';
+        renderStage.style.top = '0';
+        renderStage.style.left = '0';
+        renderStage.style.width = '210mm';
+        renderStage.style.zIndex = '100000';
+        renderStage.style.backgroundColor = '#ffffff';
+        renderStage.style.pointerEvents = 'none';
+
+        document.body.appendChild(renderBackdrop);
+        document.body.appendChild(renderStage);
+        document.body.appendChild(statusBanner);
+
+        const captureSingleA4Page = async (sheetEl) => {
+          renderStage.innerHTML = '';
+          renderStage.appendChild(sheetEl);
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return await window.html2pdf()
+            .set({
+              margin: 0,
+              image: { type: 'jpeg', quality: 0.96 },
+              html2canvas: {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                scrollX: 0,
+                scrollY: 0
+              },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            })
+            .from(sheetEl)
+            .outputImg('datauristring');
+        };
+
+        // Kerangka halaman A4 dengan margin simetris kiri-kanan agar posisi halaman presisi di tengah
+        const createA4SheetContainer = (isCover = false) => {
+          const sheet = document.createElement('div');
+          sheet.style.width = '210mm';
+          sheet.style.height = '297mm';
+          sheet.style.boxSizing = 'border-box';
+          sheet.style.backgroundColor = '#ffffff';
+          sheet.style.color = '#0f172a';
+          sheet.style.fontFamily = '"Times New Roman", Times, Georgia, serif';
+          sheet.style.fontSize = '11pt';
+          sheet.style.lineHeight = '1.34';
+          sheet.style.overflow = 'hidden';
+          sheet.style.margin = '0';
+          sheet.style.padding = isCover ? '15mm' : '15mm 20mm 15mm 20mm';
+          if (isCover) {
+            sheet.style.display = 'flex';
+            sheet.style.flexDirection = 'column';
+            sheet.style.justifyContent = 'space-between';
+          }
+          return sheet;
+        };
+
+        // Terapkan spasi paragraf proporsional agar A & B pas di Hal 2, serta C, D & Tanda Tangan menyatu rapi di Hal 3
+        clone.querySelectorAll('.official-body p').forEach(p => {
+          p.style.textAlign = 'justify';
+          if (!p.classList.contains('no-indent')) {
+            p.style.textIndent = '1.1cm';
+          }
+          p.style.marginBottom = '4pt';
+          p.style.lineHeight = '1.34';
+        });
+
+        const allPageImages = [];
+
+        // 1. Halaman 1: Halaman Sampul (Cover)
+        const coverEl = clone.querySelector('.a4-cover');
+        if (coverEl) {
+          const coverSheet = createA4SheetContainer(true);
+          while (coverEl.firstChild) {
+            coverSheet.appendChild(coverEl.firstChild);
+          }
+          allPageImages.push(await captureSingleA4Page(coverSheet));
+        }
+
+        // 2. Halaman 2 & 3: Isi Laporan Utama (Kop + Identitas + A & B di Hal 2; C, D & Tanda Tangan menyatu di Hal 3)
+        const mainSource = clone.querySelector('#sheet-isi-laporan');
+        if (mainSource) {
+          const flowUnits = [];
+
+          const kopHeader = mainSource.querySelector('header');
+          const titleDiv = mainSource.children[1];
+          const infoTable = mainSource.querySelector('table');
+
+          if (kopHeader) {
+            kopHeader.style.marginBottom = '8pt';
+            kopHeader.style.paddingBottom = '6pt';
+            flowUnits.push(kopHeader.cloneNode(true));
+          }
+          if (titleDiv) {
+            titleDiv.style.marginBottom = '8pt';
+            flowUnits.push(titleDiv.cloneNode(true));
+          }
+          if (infoTable) {
+            infoTable.style.marginBottom = '8pt';
+            infoTable.style.fontSize = '10.5pt';
+            infoTable.style.lineHeight = '1.3';
+            flowUnits.push(infoTable.cloneNode(true));
+          }
+
+          const sections = Array.from(mainSource.querySelectorAll('.official-body > section'));
+          sections.forEach((sec, secIdx) => {
+            const headingRow = sec.firstElementChild;
+            const contentDiv = sec.querySelector('[id^="sec-"]');
+            const paragraphs = contentDiv ? Array.from(contentDiv.children) : [];
+
+            const firstUnit = document.createElement('div');
+            firstUnit.className = 'official-body';
+            firstUnit.style.marginTop = '5pt';
+            if (headingRow) {
+              const h4 = headingRow.querySelector('h4');
+              if (h4) {
+                h4.style.display = 'block';
+                h4.style.marginBottom = '3pt';
+                h4.style.fontSize = '11pt';
+                firstUnit.appendChild(h4.cloneNode(true));
+              }
+            }
+            if (paragraphs.length > 0) {
+              firstUnit.appendChild(paragraphs[0].cloneNode(true));
+            }
+            flowUnits.push(firstUnit);
+
+            for (let i = 1; i < paragraphs.length; i++) {
+              const pWrap = document.createElement('div');
+              pWrap.className = 'official-body';
+              // Tandai paragraf terakhir D. Penutup agar tidak terpisah dari blok tanda tangan
+              if (secIdx === sections.length - 1 && i === paragraphs.length - 1) {
+                pWrap.dataset.keepWithSignature = 'true';
+              }
+              pWrap.appendChild(paragraphs[i].cloneNode(true));
+              flowUnits.push(pWrap);
+            }
+          });
+
+          const sigBlock = mainSource.lastElementChild;
+          if (sigBlock) {
+            const sigClone = sigBlock.cloneNode(true);
+            sigClone.style.marginTop = '12pt';
+            sigClone.dataset.isSignature = 'true';
+            flowUnits.push(sigClone);
+          }
+
+          let currentSheet = createA4SheetContainer(false);
+          renderStage.innerHTML = '';
+          renderStage.appendChild(currentSheet);
+
+          // Tinggi area konten bersih di dalam margin atas & bawah (297mm - 30mm = 267mm)
+          const pxPerMm = currentSheet.offsetWidth / 210;
+          const maxBottomPx = currentSheet.getBoundingClientRect().top + (297 - 15) * pxPerMm;
+
+          for (let i = 0; i < flowUnits.length; i++) {
+            const unit = flowUnits[i];
+            currentSheet.appendChild(unit);
+
+            const unitBottomPx = unit.getBoundingClientRect().bottom;
+            if (unitBottomPx > maxBottomPx && currentSheet.children.length > 1) {
+              currentSheet.removeChild(unit);
+
+              // Cegah blok tanda tangan berdiri sendirian di halaman baru tanpa paragraf penutup
+              let carriedPrevUnit = null;
+              if (unit.dataset.isSignature === 'true' && currentSheet.lastElementChild && currentSheet.lastElementChild.dataset.keepWithSignature === 'true') {
+                carriedPrevUnit = currentSheet.removeChild(currentSheet.lastElementChild);
+              }
+
+              allPageImages.push(await captureSingleA4Page(currentSheet));
+
+              currentSheet = createA4SheetContainer(false);
+              renderStage.innerHTML = '';
+              renderStage.appendChild(currentSheet);
+              if (carriedPrevUnit) {
+                currentSheet.appendChild(carriedPrevUnit);
+              }
+              currentSheet.appendChild(unit);
+            }
+          }
+
+          if (currentSheet.children.length > 0) {
+            allPageImages.push(await captureSingleA4Page(currentSheet));
+          }
+        }
+
+        // 3. Halaman Lampiran (Lampiran I, Lampiran II 2-kolom anti-crop, Lampiran III pas margin)
+        const lampiranSheets = Array.from(clone.querySelectorAll('[id^="sheet-lampiran-"]')).filter(
+          sheet => !sheet.classList.contains('hidden')
+        );
+        for (const lSource of lampiranSheets) {
+          // Khusus Lampiran II (Foto): dukung paginasi otomatis maks 4 foto (2x2) per halaman tanpa memotong gambar
+          const photoGrid = lSource.querySelector('#preview-photos-grid');
+          if (photoGrid && appState.photos && appState.photos.length > 0) {
+            const allCards = Array.from(photoGrid.children);
+            const photosPerPage = 4;
+
+            for (let pageStart = 0; pageStart < allCards.length; pageStart += photosPerPage) {
+              const lSheet = createA4SheetContainer(false);
+              const headerClone = lSource.firstElementChild.cloneNode(true);
+              headerClone.style.marginBottom = '10pt';
+              lSheet.appendChild(headerClone);
+
+              const chunk = allCards.slice(pageStart, pageStart + photosPerPage);
+              const tableGrid = document.createElement('table');
+              tableGrid.style.width = '100%';
+              tableGrid.style.borderCollapse = 'separate';
+              tableGrid.style.borderSpacing = '8px';
+              tableGrid.style.tableLayout = 'fixed';
+
+              for (let r = 0; r < chunk.length; r += 2) {
+                const tr = document.createElement('tr');
+                for (let c = 0; c < 2; c++) {
+                  const td = document.createElement('td');
+                  td.style.width = '50%';
+                  td.style.verticalAlign = 'top';
+                  if (chunk[r + c]) {
+                    const cardEl = chunk[r + c].cloneNode(true);
+                    cardEl.style.padding = '8px';
+                    cardEl.style.backgroundColor = '#ffffff';
+                    const imgBox = cardEl.querySelector('div');
+                    const imgEl = cardEl.querySelector('img');
+                    if (imgBox) {
+                      imgBox.style.height = '62mm';
+                      imgBox.style.backgroundColor = '#f8fafc';
+                      imgBox.style.padding = '4px';
+                    }
+                    if (imgEl) {
+                      imgEl.style.width = 'auto';
+                      imgEl.style.height = 'auto';
+                      imgEl.style.maxWidth = '100%';
+                      imgEl.style.maxHeight = '58mm';
+                      imgEl.style.objectFit = 'contain';
+                    }
+                    td.appendChild(cardEl);
+                  }
+                  tr.appendChild(td);
+                }
+                tableGrid.appendChild(tr);
+              }
+              lSheet.appendChild(tableGrid);
+              allPageImages.push(await captureSingleA4Page(lSheet));
+            }
+            continue;
+          }
+
+          const lSheet = createA4SheetContainer(false);
+
+          // Khusus Lampiran III (Struk): pastikan gambar + keterangan seluruhnya muat rapi di dalam batas margin bawah
+          const receiptImg = lSource.querySelector('#preview-receipt-img');
+          if (receiptImg) {
+            const box = receiptImg.parentElement;
+            if (box) {
+              box.style.padding = '12px';
+              box.style.marginTop = '8px';
+              box.style.maxWidth = '155mm';
+            }
+            receiptImg.style.maxHeight = '125mm';
+            receiptImg.style.width = 'auto';
+            receiptImg.style.maxWidth = '100%';
+            receiptImg.style.objectFit = 'contain';
+            receiptImg.style.marginBottom = '8px';
+          }
+
+          while (lSource.firstChild) {
+            lSheet.appendChild(lSource.firstChild);
+          }
+          allPageImages.push(await captureSingleA4Page(lSheet));
+        }
+
+        // Hapus tirai & panggung render sebelum menyimpan PDF
+        if (statusBanner && statusBanner.parentNode) statusBanner.parentNode.removeChild(statusBanner);
+        if (renderStage && renderStage.parentNode) renderStage.parentNode.removeChild(renderStage);
+        if (renderBackdrop && renderBackdrop.parentNode) renderBackdrop.parentNode.removeChild(renderBackdrop);
+        renderBackdrop = null;
+
+        // Susun seluruh gambar halaman A4 ke dalam satu berkas PDF tanpa halaman kosong
+        const JsPdfCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        let pdf = null;
+        if (JsPdfCtor) {
+          pdf = new JsPdfCtor({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        } else {
+          // Ambil instans jsPDF langsung dari internal worker html2pdf jika global jsPDF belum termuat
+          pdf = await window.html2pdf()
+            .set({ margin: 0, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
+            .from(document.createElement('div'))
+            .toPdf()
+            .get('pdf');
+        }
+
+        allPageImages.forEach((imgData, idx) => {
+          if (idx > 0) pdf.addPage('a4', 'portrait');
+          pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+
+          // Tambahkan penomoran halaman otomatis di footer PDF (kecuali halaman sampul)
+          if (idx > 0) {
+            pdf.setFont('times', 'normal');
+            pdf.setFontSize(9.5);
+            pdf.setTextColor(71, 85, 105);
+            pdf.text(`Halaman ${idx + 1} dari ${allPageImages.length}`, 190, 289, { align: 'right' });
+          }
+        });
+
+        const safeTitle = (appState.judulKegiatan || 'Laporan_Tugas_Kedinasan')
+          .replace(/[^a-zA-Z0-9\s-]/g, '')
+          .trim()
+          .replace(/\s+/g, '_')
+          .slice(0, 50);
+
+        pdf.save(`${safeTitle || 'Laporan_Tugas_Kedinasan'}.pdf`);
+        showToast('File PDF A4 rapi berhasil diunduh sesuai contoh!', 'success');
+      } catch (err) {
+        console.error('PDF export error:', err);
+        showToast('Gagal mengunduh PDF otomatis. Mencoba membuka dialog cetak...', 'warning');
+        window.print();
+      } finally {
+        if (renderBackdrop && renderBackdrop.parentNode) {
+          renderBackdrop.parentNode.removeChild(renderBackdrop);
+        }
+        document.querySelectorAll('body > div').forEach(el => {
+          if (el.style && (el.style.zIndex === '100000' || el.style.zIndex === '100001')) {
+            el.remove();
+          }
+        });
+        if (wrapper) wrapper.style.transform = `scale(${prevZoom})`;
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = 'Download / Cetak PDF';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+  </script>
+</body>
+</html>
